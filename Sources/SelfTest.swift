@@ -166,6 +166,49 @@ enum SelfTest {
             check(try Journal.deleteTrashed(journalID: j3.id, paths: [again2.path]) == 1 && !fm.fileExists(atPath: again2.path),
                   "delete for good removes our trashed file")
 
+            // User rules: a word and an extension pick the folder, beat Leave, and never touch protected files.
+            let desk3 = root.appendingPathComponent("Desk3")
+            try fm.createDirectory(at: desk3, withIntermediateDirectories: true)
+            for n in ["Invoice March.pdf", "logo.SKETCH", "fatura_nisan.pdf", "KEEP invoice.pdf", "song.mp3", "plain.pdf"] {
+                let u = desk3.appendingPathComponent(n)
+                fm.createFile(atPath: u.path, contents: Data(n.utf8))
+                try fm.setAttributes([.modificationDate: old], ofItemAtPath: u.path)
+            }
+            var cfg3 = config
+            cfg3.protectWords = ["KEEP"]
+            cfg3.actions = [.audio: .ignore]
+            cfg3.rules = [
+                FolderRule(match: "invoice, FATURA", folder: "Invoices"),
+                FolderRule(match: "*.sketch, .mp3", folder: "Design"),
+                FolderRule(match: "plain", folder: "../escape"),
+            ]
+            cfg3.ownFolders = [archiveName, "Invoices", "Design"]
+            let scan3 = try DesktopScanner.scan(folder: desk3, config: cfg3)
+            let by3 = Dictionary(uniqueKeysWithValues: scan3.items.map { ($0.name, $0) })
+            check(by3["Invoice March.pdf"]?.ruleFolder == "Invoices", "word rule matches case insensitive")
+            check(by3["fatura_nisan.pdf"]?.ruleFolder == "Invoices", "second word in the same rule matches")
+            check(by3["logo.SKETCH"]?.ruleFolder == "Design", "extension rule matches *.sketch")
+            check(by3["song.mp3"]?.ruleFolder == "Design" && by3["song.mp3"]?.isTarget == true, "rule beats Leave")
+            check(by3["KEEP invoice.pdf"]?.isProtected == true && by3["KEEP invoice.pdf"]?.ruleFolder == nil, "protected file ignores rules")
+            check(by3["plain.pdf"]?.ruleFolder == nil, "rule with an unsafe folder name is ignored")
+
+            let mover3 = Mover(config: MoverConfig(base: desk3, mode: .archiveFolder, archiveName: archiveName,
+                                                   monthFolders: false, folderNames: [.pdfs: "PDFs"]))
+            var j4 = Journal.begin(base: desk3)
+            for t in scan3.targets {
+                let dest = try mover3.move(t.url, kind: t.category ?? .other, modified: t.modified, folder: t.ruleFolder)
+                j4.moves.append(MoveRecord(from: t.url.path, to: dest.path, x: 0, y: 0, inode: Mover.fileNumber(dest)))
+            }
+            j4.createdFolders = mover3.createdFolders.map(\.path)
+            try Journal.save(j4)
+            let arch3 = desk3.appendingPathComponent(archiveName)
+            check(fm.fileExists(atPath: arch3.appendingPathComponent("Invoices/Invoice March.pdf").path), "invoice moved into Invoices")
+            check(fm.fileExists(atPath: arch3.appendingPathComponent("Design/logo.SKETCH").path), "sketch moved into Design")
+            check(fm.fileExists(atPath: arch3.appendingPathComponent("PDFs/plain.pdf").path), "unmatched file sorted by type")
+            check(try DesktopScanner.scan(folder: desk3, config: cfg3).targets.isEmpty, "rule folders not picked up again")
+            let undo3 = try Journal.undo(j4)
+            check(undo3.restored == 5 && fm.fileExists(atPath: desk3.appendingPathComponent("song.mp3").path), "undo brings rule moves back")
+
             check(AppSettings.safeFolderName("../../etc") == nil && AppSettings.safeFolderName("a/b") == nil
                   && AppSettings.safeFolderName(".hidden") == nil && AppSettings.safeFolderName(" Archive ") == "Archive",
                   "archive names cannot escape the folder")

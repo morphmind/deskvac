@@ -79,6 +79,9 @@ final class AppSettings: ObservableObject {
             d.set(Dictionary(uniqueKeysWithValues: kindActions.map { ($0.key.rawValue, $0.value.rawValue) }), forKey: "kindActions")
         }
     }
+    @Published var folderRules: [FolderRule] {
+        didSet { if let data = try? JSONEncoder().encode(folderRules) { d.set(data, forKey: "folderRules") } }
+    }
     @Published var trashExtensions: String { didSet { d.set(trashExtensions, forKey: "trashExtensions") } }
     @Published var trashOlderThanDays: Int { didSet { d.set(trashOlderThanDays, forKey: "trashOlderThanDays") } }
     @Published var collectFolders: Bool { didSet { d.set(collectFolders, forKey: "collectFolders") } }
@@ -129,6 +132,7 @@ final class AppSettings: ObservableObject {
             for (k, v) in raw { if let kind = FileKind(rawValue: k), let a = KindAction(rawValue: v) { actions[kind] = a } }
         }
         kindActions = actions
+        folderRules = d.data(forKey: "folderRules").flatMap { try? JSONDecoder().decode([FolderRule].self, from: $0) } ?? []
         trashExtensions = d.string(forKey: "trashExtensions") ?? ""
         trashOlderThanDays = d.object(forKey: "trashOlderThanDays") as? Int ?? 0
         collectFolders = d.object(forKey: "collectFolders") as? Bool ?? false
@@ -187,6 +191,14 @@ final class AppSettings: ObservableObject {
         kindActions = copy
     }
 
+    func addRule() {
+        folderRules = folderRules + [FolderRule(match: "", folder: "")]
+    }
+
+    func removeRule(_ id: UUID) {
+        folderRules = folderRules.filter { $0.id != id }
+    }
+
     func applyPreset(_ p: RobotPreset) {
         bodyColor = p.body
         accentColor = p.accent
@@ -217,12 +229,14 @@ final class AppSettings: ObservableObject {
     func scanConfig(screenSize: CGSize) -> ScanConfig {
         ScanConfig(
             actions: kindActions,
+            rules: folderRules,
             trashExtensions: Set(trashExtensions.split(separator: ",").map {
                 $0.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased()
             }.filter { !$0.isEmpty }),
             trashOlderThanDays: trashOlderThanDays,
             collectFolders: collectFolders,
-            ownFolders: Set([effectiveArchiveName] + FileKind.allCases.map(\.folderName)),
+            ownFolders: Set([effectiveArchiveName] + FileKind.allCases.map(\.folderName)
+                + folderRules.compactMap { AppSettings.safeFolderName($0.folder) }),
             protectWords: protectWordList,
             skipRecentMinutes: skipRecentMinutes,
             demoOnly: demoOnly,

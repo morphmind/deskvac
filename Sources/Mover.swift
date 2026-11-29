@@ -30,19 +30,20 @@ final class Mover {
         }
     }
 
-    func folder(for kind: FileKind, modified: Date) -> URL {
-        var url = rootFolder.appendingPathComponent(config.folderNames[kind] ?? kind.rawValue, isDirectory: true)
+    func folder(for kind: FileKind, modified: Date, named: String? = nil) -> URL {
+        let name = named ?? config.folderNames[kind] ?? kind.rawValue
+        var url = rootFolder.appendingPathComponent(name, isDirectory: true)
         if config.monthFolders {
             url = url.appendingPathComponent(Mover.monthFormat.string(from: modified), isDirectory: true)
         }
         return url
     }
 
-    func move(_ source: URL, kind: FileKind, modified: Date) throws -> URL {
+    func move(_ source: URL, kind: FileKind, modified: Date, folder named: String? = nil) throws -> URL {
         guard fm.fileExists(atPath: source.path) else {
             throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: source.path])
         }
-        let dir = folder(for: kind, modified: modified)
+        let dir = folder(for: kind, modified: modified, named: named)
         try ensureDirectory(dir)
         for _ in 0..<5 {
             let dest = Mover.uniqueURL(dir.appendingPathComponent(source.lastPathComponent))

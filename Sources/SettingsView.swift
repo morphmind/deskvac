@@ -213,6 +213,28 @@ struct CleaningTab: View {
                 }
             }
 
+            Section(L("set.rules")) {
+                ForEach($settings.folderRules) { $rule in
+                    HStack(spacing: 8) {
+                        TextField("", text: $rule.match, prompt: Text(L("set.rule.match")))
+                            .labelsHidden()
+                        Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                        TextField("", text: $rule.folder, prompt: Text(L("set.rule.folder")))
+                            .labelsHidden()
+                            .foregroundStyle(AppSettings.safeFolderName(rule.folder) == nil && !rule.folder.isEmpty ? .red : .primary)
+                        Button {
+                            settings.removeRule(rule.id)
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .buttonStyle(.borderless)
+                        .help(L("set.rule.remove"))
+                    }
+                }
+                Button(L("set.rule.add")) { settings.addRule() }
+                Text(L("set.rules.help")).font(.caption).foregroundStyle(.secondary)
+            }
+
             Section {
                 DisclosureGroup(L("set.advanced")) {
                     VStack(alignment: .leading, spacing: 10) {
