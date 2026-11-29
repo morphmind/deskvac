@@ -16,6 +16,7 @@ It scans the clutter, drives over to every file and sorts it into folders. Nothi
 - **Scans your desktop** with a LiDAR-style sweep and labels every icon: `screenshot · 2.1 MB`, `folder · 12 items`, `protected`.
 - **Drives to the real icons.** It asks Finder where each icon sits, rolls over and swallows them one by one, with speech bubbles ("nom!", "So many screenshots…", "I'm stuck!").
 - **Sorts by type** into `Desktop Archive/Screenshots`, `Images`, `PDFs`, `Documents`, `Archives`, `Installers`, `Code`, `Videos`, `Audio`, `Other`. Optionally per month, or as folders right on the desktop.
+- **Your own rules:** `invoice, .sketch → Design` style rules send files with a word in the name or an extension to a folder you name. The first match wins over the type setting; protected files are still left alone.
 - **You decide per type:** Tidy, Trash or Leave. Trash only screenshots, or only `.dmg` and `.pkg`, or only files older than 30 days.
 - **Review what went to the Trash.** The result card lists every trashed file: restore any of them, or delete them for good after a confirm.
 - **Folders too, if you want** (off by default): loose folders move into `Desktop Archive/Folders`. Git repositories and apps never move.
@@ -90,6 +91,7 @@ Issues and pull requests are welcome. New languages: add a table to `Sources/L10
 - **Tarar:** lidar benzeri taramayla her ikonu etiketler (`ekran görüntüsü · 2,1 MB`, `klasör · 12 öğe`, `korunuyor`).
 - **Gerçek ikonlara gider:** ikonların yerini Finder'dan öğrenir, tek tek yutar, konuşma balonlarıyla ("nom!", "Ne çok ekran görüntüsü…", "Takıldım!").
 - **Türlere ayırır:** `Masaüstü Arşivi/Ekran Görüntüleri`, `Görseller`, `PDF`, `Belgeler` gibi. İsterseniz aylara böler ya da klasörleri doğrudan masaüstüne açar.
+- **Kendi kurallarınız:** `fatura, .sketch → Tasarım` gibi kurallarla adında bir kelime geçen ya da belli uzantıdaki dosyaları istediğiniz klasöre gönderin. İlk uyan kural tür ayarının önüne geçer, korunan dosyalara yine dokunulmaz.
 - **Tür başına karar:** Topla, Çöpe at ya da Dokunma. Yalnız ekran görüntülerini, yalnız `.dmg`/`.pkg` dosyalarını ya da yalnız 30 günden eskileri çöpe atabilirsiniz.
 - **Çöpe gidenleri gözden geçirin:** sonuç kartı çöpe atılan her dosyayı listeler; istediğinizi geri getirin ya da onaydan sonra kalıcı silin.
 - **İsterseniz klasörler de** (varsayılan kapalı): dağınık klasörler `Masaüstü Arşivi/Klasörler` altına gider. Git depoları ve uygulamalar hiç taşınmaz.

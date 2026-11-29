@@ -73,6 +73,41 @@ enum Classifier {
     }
 }
 
+/// A user rule: files whose name contains a word, or that have an extension, go to a named folder.
+/// `match` is comma separated; a term starting with "." (or "*.") is an extension, anything else a word.
+struct FolderRule: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var match: String
+    var folder: String
+
+    var terms: [String] {
+        match.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    func matches(_ url: URL) -> Bool {
+        let name = url.lastPathComponent
+        let ext = url.pathExtension.lowercased()
+        let opts: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        for t in terms {
+            if t.hasPrefix(".") || t.hasPrefix("*.") {
+                let e = t.trimmingCharacters(in: CharacterSet(charactersIn: "*.")).lowercased()
+                if !e.isEmpty && e == ext { return true }
+            } else if name.range(of: t, options: opts) != nil {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// First rule that matches and has a usable folder name wins.
+    static func folder(for url: URL, in rules: [FolderRule]) -> String? {
+        for r in rules {
+            if let f = AppSettings.safeFolderName(r.folder), r.matches(url) { return f }
+        }
+        return nil
+    }
+}
+
 enum SkipReason: Equatable {
     case folder(items: Int)
     case app
@@ -100,6 +135,8 @@ struct DeskItem: Identifiable {
     var position: CGPoint
     var isDemo: Bool
     var trash = false
+    /// Set when one of the user's folder rules picked the destination.
+    var ruleFolder: String?
 
     var isTarget: Bool { status == .target }
     var isProtected: Bool { if case .protected = status { true } else { false } }
@@ -107,6 +144,7 @@ struct DeskItem: Identifiable {
 
 struct ScanConfig {
     var actions: [FileKind: KindAction]
+    var rules: [FolderRule] = []
     var trashExtensions: Set<String>
     var trashOlderThanDays: Int
     var collectFolders: Bool
@@ -153,6 +191,7 @@ enum DesktopScanner {
             var category: FileKind?
             var status: ItemStatus = .target
             var trash = false
+            var ruleFolder: String?
             let recent = !isDemo && config.skipRecentMinutes > 0
                 && now.timeIntervalSince(modified) < Double(config.skipRecentMinutes) * 60
 
@@ -185,6 +224,9 @@ enum DesktopScanner {
                     status = .skipped(.notDemo)
                 } else if recent {
                     status = .skipped(.recent)
+                } else if let f = FolderRule.folder(for: url, in: config.rules) {
+                    // An explicit rule beats the type setting, including Leave and Trash.
+                    ruleFolder = f
                 } else if let c = category {
                     let forced = config.trashExtensions.contains(ext)
                     let action: KindAction = forced ? .trash : (config.actions[c] ?? .collect)
@@ -200,7 +242,8 @@ enum DesktopScanner {
 
             items.append(DeskItem(
                 url: url, name: name, size: size, modified: modified, category: category,
-                status: status, position: finder?[name] ?? .zero, isDemo: isDemo, trash: trash
+                status: status, position: finder?[name] ?? .zero, isDemo: isDemo, trash: trash,
+                ruleFolder: ruleFolder
             ))
         }
 

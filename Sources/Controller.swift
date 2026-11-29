@@ -191,7 +191,7 @@ final class CleaningController: ObservableObject {
             do {
                 dest = item.trash
                     ? try mover.trash(item.url)
-                    : try mover.move(item.url, kind: item.category ?? .other, modified: item.modified)
+                    : try mover.move(item.url, kind: item.category ?? .other, modified: item.modified, folder: item.ruleFolder)
             } catch {
                 model.dropGhost(item.id)
                 summary.failed += 1
