@@ -9,7 +9,7 @@ It scans the clutter, drives over to every file and sorts it into folders. Nothi
 
 <p align="center"><a href="#türkçe">Türkçe</a> · <a href="#install">Install</a> · <a href="#how-it-works">How it works</a></p>
 
-<p align="center"><img src="docs/robots.png" width="720" alt="DeskVac robots in six colors"></p>
+<p align="center"><img src="docs/robots.png" width="720" alt="DeskVac robots in six colors, some with googly eyes and a bow"></p>
 
 ## What it does
 
@@ -23,7 +23,7 @@ It scans the clutter, drives over to every file and sorts it into folders. Nothi
 - **Undoable.** Nothing is deleted unless you pick Trash, and even then it sits in the Trash. Every move is written to a journal as it happens. One click puts every file back, even at its old icon position.
 - **Leaves things alone:** apps, shortcuts, git repositories, hidden files, downloads still in progress, files changed in the last few minutes, and anything with a protection word (`DONT DELETE`, `KEEP`, `SİLME`…) in its name or Finder tags.
 - **Parks on its dock** in the corner between cleans if you like. Click it and it sets off again.
-- **Make it yours:** six presets plus body, light, scanner and brush colors, size, speed and name. Motor sound is synthesized live.
+- **Make it yours:** six presets plus body, light, scanner and brush colors, size, speed and name. Add googly eyes that rattle as it drives, or a bow. Motor sound is synthesized live.
 - **Runs on its own** every day at a set hour, or when the desktop piles up past a number of files.
 - **English and Turkish**, switchable in Settings.
 
@@ -98,7 +98,7 @@ Issues and pull requests are welcome. New languages: add a table to `Sources/L10
 - **Her şey geri alınır:** her taşıma anında günlüğe yazılır. Tek tıkla bütün dosyalar eski yerine, ikonlar eski konumuna döner.
 - **Dokunmadıkları:** uygulamalar, kısayollar, git depoları, gizli dosyalar, inmekte olan dosyalar, son dakikalarda değişen dosyalar, adında ya da Finder etiketinde koruma kelimesi (`SİLME`, `SAKLA`, `DONT DELETE`…) geçenler.
 - **Şarjında bekler:** isterseniz temizlikler arasında köşedeki istasyonunda durur, üstüne tıklayınca yeniden çalışır.
-- **Kişiselleştirme:** altı hazır renk, gövde/ışık/tarayıcı/fırça renkleri, boyut, hız ve ad.
+- **Kişiselleştirme:** altı hazır renk, gövde/ışık/tarayıcı/fırça renkleri, boyut, hız ve ad. İsterseniz sürerken sallanan oynak gözler ya da fiyonk takın.
 - **Zamanlama:** her gün belli saatte ya da masaüstünde belli sayıda dosya birikince kendiliğinden çıkar.
 
 **Kurulum:** [Releases](https://github.com/morphmind/deskvac/releases) sayfasından `DeskVac.zip` dosyasını indirip uygulamayı Uygulamalar klasörüne taşıyın. Uygulama Developer ID ile imzalı ve Apple tarafından onaylı (notarized), çift tıklayınca açılır. Kaynaktan derlemek için `./build.sh --install`.
