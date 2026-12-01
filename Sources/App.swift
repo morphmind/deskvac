@@ -117,10 +117,14 @@ extension IconRenderer {
                 AppMark.gradient, startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
             for (i, p) in RobotPreset.all.enumerated() {
                 let style = RobotStyle(body: NSColor(hex: p.body), accent: NSColor(hex: p.accent),
-                                       lidar: NSColor(hex: p.lidar), brush: NSColor(hex: p.brush))
+                                       lidar: NSColor(hex: p.lidar), brush: NSColor(hex: p.brush),
+                                       googlyEyes: i % 3 != 2, bow: i % 2 == 1)
                 let c = CGPoint(x: 170 + Double(i % 3) * 320, y: 180 + Double(i / 3) * 330)
+                let a = Double(i) * 1.3
                 RobotPainter.draw(ctx, pose: RobotPose(center: c, heading: -.pi / 2 + Double(i) * 0.5, radius: 120,
-                                                       brushAngle: 0.4, lidarAngle: 1, glow: 1), style: style)
+                                                       brushAngle: 0.4, lidarAngle: 1, glow: 1,
+                                                       pupils: [CGPoint(x: cos(a), y: sin(a)), CGPoint(x: cos(a + 0.9), y: sin(a + 0.9))]),
+                                  style: style)
             }
         }
         .frame(width: 960, height: 680)

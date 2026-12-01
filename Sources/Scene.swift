@@ -95,6 +95,8 @@ final class SceneModel: ObservableObject {
     var brushAngle = 0.0
     var lidarAngle = 0.0
     var squash = 0.0
+    var pupils: [CGPoint] = RobotPose(center: .zero, heading: 0, radius: 1).pupils
+    private let eyeSim = EyeSim()
     var moving = false
     var sucking = 0.0
     var robotAlpha = 0.0
@@ -182,6 +184,9 @@ final class SceneModel: ObservableObject {
             let t = min(1, tw.elapsed / tw.duration)
             tw.update(t)
             if t >= 1 { finished.append(tw) }
+        }
+        if style.googlyEyes {
+            pupils = eyeSim.update(center: pos, heading: heading, radius: radius, time: time, jiggle: sucking)
         }
         if !finished.isEmpty {
             tweens.removeAll { tw in finished.contains { $0 === tw } }
@@ -429,7 +434,7 @@ final class SceneModel: ObservableObject {
             r.opacity = robotAlpha
             let pose = RobotPose(center: pos, heading: heading, radius: radius, brushAngle: brushAngle,
                                  lidarAngle: lidarAngle,
-                                 glow: 0.55 + 0.45 * sin(time * (moving ? 6 : 2.5)), squash: squash)
+                                 glow: 0.55 + 0.45 * sin(time * (moving ? 6 : 2.5)), squash: squash, pupils: pupils)
             RobotPainter.draw(r, pose: pose, style: style)
         }
         drawBubble(ctx)

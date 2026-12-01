@@ -6,13 +6,16 @@ struct RobotStyle {
     var accent: NSColor
     var lidar: NSColor
     var brush: NSColor
+    var googlyEyes = false
+    var bow = false
 
     @MainActor
     static func current() -> RobotStyle {
         let s = AppSettings.shared
         return RobotStyle(
             body: NSColor(hex: s.bodyColor), accent: NSColor(hex: s.accentColor),
-            lidar: NSColor(hex: s.lidarColor), brush: NSColor(hex: s.brushColor)
+            lidar: NSColor(hex: s.lidarColor), brush: NSColor(hex: s.brushColor),
+            googlyEyes: s.googlyEyes, bow: s.bow
         )
     }
 }
@@ -25,6 +28,67 @@ struct RobotPose {
     var lidarAngle: Double = 0
     var glow: Double = 0.6
     var squash: Double = 0
+    /// Pupil offsets in the robot's frame, -1...1 of how far a pupil can travel inside its eye.
+    var pupils: [CGPoint] = [CGPoint(x: 0.35, y: 0), CGPoint(x: 0.35, y: 0)]
+}
+
+/// Googly eye physics: each pupil is a loose weight inside its eye, so it lags, rattles and settles as the robot drives.
+final class EyeSim {
+    static let eyeCenters = [CGPoint(x: 0.6, y: -0.36), CGPoint(x: 0.6, y: 0.36)]
+    static let eyeRadius = 0.17
+    static let travel = 0.4
+
+    private var pupil: [CGPoint] = []
+    private var velocity: [CGVector] = []
+    private var eyes: [CGPoint] = []
+    private var lastTime: Double?
+
+    func update(center: CGPoint, heading: Double, radius r: Double, time: Double, jiggle: Double = 0) -> [CGPoint] {
+        let maxOffset = r * Self.eyeRadius * Self.travel
+        let cosH = cos(heading), sinH = sin(heading)
+        let world = Self.eyeCenters.map {
+            CGPoint(x: center.x + ($0.x * cosH - $0.y * sinH) * r, y: center.y + ($0.x * sinH + $0.y * cosH) * r)
+        }
+        let dt = lastTime.map { time - $0 } ?? 0
+        lastTime = time
+        let teleported = zip(world, eyes).contains { $0.distance(to: $1) > r * 2 }
+        guard dt > 0, dt < 0.2, eyes.count == world.count, !teleported else {
+            eyes = world
+            pupil = world
+            velocity = world.map { _ in .zero }
+            return world.map { _ in CGPoint(x: 0.35, y: 0) }
+        }
+        let forward = CGVector(dx: cosH, dy: sinH)
+        var out: [CGPoint] = []
+        for i in world.indices {
+            let e = world[i]
+            let eyeV = CGVector(dx: (e.x - eyes[i].x) / dt, dy: (e.y - eyes[i].y) / dt)
+            var v = velocity[i]
+            var p = CGPoint(x: pupil[i].x + v.dx * dt, y: pupil[i].y + v.dy * dt)
+            let rest = CGPoint(x: e.x + forward.dx * maxOffset * 0.35, y: e.y + forward.dy * maxOffset * 0.35)
+            let k = 38.0, c = 2.4
+            let shake = jiggle * maxOffset * 900 * sin(time * 47 + Double(i) * 2.1)
+            v.dx += (-k * (p.x - rest.x) - c * (v.dx - eyeV.dx) - forward.dy * shake) * dt
+            v.dy += (-k * (p.y - rest.y) - c * (v.dy - eyeV.dy) + forward.dx * shake) * dt
+            let rel = CGVector(dx: p.x - e.x, dy: p.y - e.y)
+            let len = (rel.dx * rel.dx + rel.dy * rel.dy).squareRoot()
+            if len > maxOffset {
+                let n = CGVector(dx: rel.dx / len, dy: rel.dy / len)
+                p = CGPoint(x: e.x + n.dx * maxOffset, y: e.y + n.dy * maxOffset)
+                let vn = (v.dx - eyeV.dx) * n.dx + (v.dy - eyeV.dy) * n.dy
+                if vn > 0 {
+                    v.dx -= n.dx * vn * 1.45
+                    v.dy -= n.dy * vn * 1.45
+                }
+            }
+            pupil[i] = p
+            velocity[i] = v
+            let wx = (p.x - e.x) / maxOffset, wy = (p.y - e.y) / maxOffset
+            out.append(CGPoint(x: wx * cosH + wy * sinH, y: -wx * sinH + wy * cosH))
+        }
+        eyes = world
+        return out
+    }
 }
 
 /// The DeskVac mark: app icon tile with a simple vacuum glyph. Used for the app icon and the robot's lid badge.
@@ -153,6 +217,59 @@ enum RobotPainter {
                      with: .color(Color(nsColor: shade)))
         }
 
+        if s.bow { drawBow(rot, r: r) }
+        if s.googlyEyes { drawEyes(rot, r: r, pupils: p.pupils) }
+    }
+
+    private static func drawEyes(_ ctx: GraphicsContext, r: Double, pupils: [CGPoint]) {
+        let er = r * EyeSim.eyeRadius
+        let pr = er * 0.56
+        for (i, c) in EyeSim.eyeCenters.enumerated() {
+            let ec = CGPoint(x: c.x * r, y: c.y * r)
+            let eye = Path(ellipseIn: CGRect(x: ec.x - er, y: ec.y - er, width: er * 2, height: er * 2))
+            ctx.drawLayer { l in
+                l.addFilter(.shadow(color: .black.opacity(0.35), radius: r * 0.03, y: r * 0.012))
+                l.fill(eye, with: .color(.white))
+            }
+            ctx.stroke(eye, with: .color(.black.opacity(0.18)), lineWidth: max(0.6, r * 0.012))
+            let off = i < pupils.count ? pupils[i] : .zero
+            let travel = er * EyeSim.travel
+            let pc = CGPoint(x: ec.x + off.x * travel, y: ec.y + off.y * travel)
+            ctx.fill(Path(ellipseIn: CGRect(x: pc.x - pr, y: pc.y - pr, width: pr * 2, height: pr * 2)),
+                     with: .color(Color(white: 0.06)))
+            ctx.fill(Path(ellipseIn: CGRect(x: ec.x - er * 0.55, y: ec.y - er * 0.62, width: er * 0.42, height: er * 0.3)),
+                     with: .color(.white.opacity(0.55)))
+        }
+    }
+
+    /// A ribbon bow on the dust bin lid, seen from above: two loops, a knot and two tails.
+    private static func drawBow(_ ctx: GraphicsContext, r: Double) {
+        let ribbon = Color(hex: "#FF4F7B")
+        let dark = Color(hex: "#C22656")
+        let k = CGPoint(x: -r * 0.66, y: 0)
+        var layer = ctx
+        layer.addFilter(.shadow(color: .black.opacity(0.3), radius: r * 0.03, y: r * 0.015))
+        for side in [-1.0, 1.0] {
+            var tail = Path()
+            tail.move(to: k)
+            tail.addLine(to: CGPoint(x: k.x - r * 0.24, y: k.y + side * r * 0.16))
+            tail.addLine(to: CGPoint(x: k.x - r * 0.2, y: k.y + side * r * 0.05))
+            tail.closeSubpath()
+            layer.fill(tail, with: .color(dark))
+            var loop = Path()
+            loop.move(to: k)
+            loop.addCurve(to: CGPoint(x: k.x, y: k.y + side * r * 0.3),
+                          control1: CGPoint(x: k.x + r * 0.2, y: k.y + side * r * 0.08),
+                          control2: CGPoint(x: k.x + r * 0.16, y: k.y + side * r * 0.32))
+            loop.addCurve(to: k,
+                          control1: CGPoint(x: k.x - r * 0.16, y: k.y + side * r * 0.32),
+                          control2: CGPoint(x: k.x - r * 0.2, y: k.y + side * r * 0.08))
+            layer.fill(loop, with: .color(ribbon))
+            layer.stroke(loop, with: .color(dark), lineWidth: max(0.6, r * 0.014))
+        }
+        let kr = r * 0.065
+        layer.fill(Path(roundedRect: CGRect(x: k.x - kr, y: k.y - kr * 1.15, width: kr * 2, height: kr * 2.3), cornerRadius: kr * 0.6),
+                   with: .color(dark))
     }
 
     private static func drawSideBrush(_ base: GraphicsContext, hub: CGPoint, r: Double, angle: Double, style s: RobotStyle) {

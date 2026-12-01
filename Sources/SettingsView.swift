@@ -60,6 +60,7 @@ struct RobotPreview: View {
     var height: Double = 150
     var roam = true
     @ObservedObject var settings = AppSettings.shared
+    @State private var eyes = EyeSim()
 
     var body: some View {
         TimelineView(.animation) { tl in
@@ -79,8 +80,10 @@ struct RobotPreview: View {
                     c = CGPoint(x: size.width / 2, y: size.height / 2)
                     heading = -.pi / 2 + sin(t * 0.8) * 0.5
                 }
-                RobotPainter.draw(ctx, pose: RobotPose(center: c, heading: heading, radius: r, brushAngle: t * 14,
-                                                       lidarAngle: t * 5, glow: 0.6 + 0.4 * sin(t * 3)),
+                var pose = RobotPose(center: c, heading: heading, radius: r, brushAngle: t * 14,
+                                     lidarAngle: t * 5, glow: 0.6 + 0.4 * sin(t * 3))
+                if settings.googlyEyes { pose.pupils = eyes.update(center: c, heading: heading, radius: r, time: t) }
+                RobotPainter.draw(ctx, pose: pose,
                                   style: RobotStyle.current())
             }
         }
@@ -136,6 +139,11 @@ struct RobotTab: View {
                     Slider(value: $settings.speed, in: 120...700, step: 10)
                 }
                 TextField(L("set.name"), text: $settings.robotName)
+            }
+
+            Section(L("set.extras")) {
+                Toggle(L("set.eyes"), isOn: $settings.googlyEyes)
+                Toggle(L("set.bow"), isOn: $settings.bow)
             }
 
             Section(L("set.behavior")) {

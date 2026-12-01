@@ -53,6 +53,8 @@ final class AppSettings: ObservableObject {
     @Published var robotSize: Double { didSet { d.set(robotSize, forKey: "robotSize") } }
     @Published var speed: Double { didSet { d.set(speed, forKey: "speed") } }
     @Published var robotName: String { didSet { d.set(robotName, forKey: "robotName") } }
+    @Published var googlyEyes: Bool { didSet { d.set(googlyEyes, forKey: "googlyEyes") } }
+    @Published var bow: Bool { didSet { d.set(bow, forKey: "bow") } }
 
     // Robot behaviour
     @Published var bubbles: Bool { didSet { d.set(bubbles, forKey: "bubbles") } }
@@ -111,6 +113,8 @@ final class AppSettings: ObservableObject {
         robotSize = d.object(forKey: "robotSize") as? Double ?? 72
         speed = d.object(forKey: "speed") as? Double ?? 280
         robotName = d.string(forKey: "robotName") ?? "Robi"
+        googlyEyes = d.object(forKey: "googlyEyes") as? Bool ?? false
+        bow = d.object(forKey: "bow") as? Bool ?? false
 
         bubbles = d.object(forKey: "bubbles") as? Bool ?? true
         sound = d.object(forKey: "sound") as? Bool ?? true

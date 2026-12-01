@@ -212,6 +212,25 @@ enum SelfTest {
             check(AppSettings.safeFolderName("../../etc") == nil && AppSettings.safeFolderName("a/b") == nil
                   && AppSettings.safeFolderName(".hidden") == nil && AppSettings.safeFolderName(" Archive ") == "Archive",
                   "archive names cannot escape the folder")
+
+            let sim = EyeSim()
+            var t = 0.0, x = 0.0, pupils: [CGPoint] = []
+            var inBounds = true
+            func frame(_ speed: Double) {
+                t += 1.0 / 120
+                x += speed / 120
+                pupils = sim.update(center: CGPoint(x: x, y: 0), heading: 0, radius: 40, time: t)
+                inBounds = inBounds && pupils.allSatisfy { ($0.x * $0.x + $0.y * $0.y).squareRoot() <= 1.0001 }
+            }
+            for _ in 0..<360 { frame(300) }
+            let cruising = pupils[0].x
+            var swing = cruising
+            for _ in 0..<12 { frame(0); swing = max(swing, pupils[0].x) }
+            check(abs(cruising - 0.35) < 0.1 && swing > 0.9,
+                  "googly pupils swing forward when the robot brakes (\(cruising) -> \(swing))")
+            for _ in 0..<600 { frame(0) }
+            check(abs(pupils[0].x - 0.35) < 0.05 && abs(pupils[0].y) < 0.05, "googly pupils settle looking ahead")
+            check(inBounds, "googly pupils never leave the eye")
         } catch {
             check(false, "unexpected error: \(error)")
         }
